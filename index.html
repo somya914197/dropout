@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Dropout Early Warning | ระบบเตือนภัยนักเรียนเสี่ยงหลุดจากระบบการศึกษา</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --ink:#172033;
+      --muted:#64748b;
+      --line:#e2e8f0;
+      --primary:#2563eb;
+      --primary2:#1d4ed8;
+      --soft:#eff6ff;
+      --green:#16a34a;
+      --amber:#d97706;
+      --red:#dc2626;
+      --purple:#7c3aed;
+      --shadow:0 18px 50px rgba(15,23,42,.10);
+      --radius:24px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(37,99,235,.14), transparent 28%),
+        radial-gradient(circle at 92% 12%, rgba(124,58,237,.12), transparent 28%),
+        var(--bg);
+      color:var(--ink);
+    }
+    header{
+      position:relative;
+      overflow:hidden;
+      background:linear-gradient(135deg,#0f172a,#1d4ed8 58%,#7c3aed);
+      color:white;
+      padding:42px 22px 34px;
+    }
+    .hero{
+      max-width:1180px;
+      margin:auto;
+      display:grid;
+      grid-template-columns:1.15fr .85fr;
+      gap:26px;
+      align-items:center;
+    }
+    .badge{
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      border:1px solid rgba(255,255,255,.28);
+      background:rgba(255,255,255,.12);
+      color:white;
+      padding:9px 14px;
+      border-radius:999px;
+      font-weight:700;
+      font-size:14px;
+      backdrop-filter: blur(12px);
+    }
+    h1{
+      font-size:clamp(32px,5vw,58px);
+      line-height:1.03;
+      margin:18px 0 14px;
+      letter-spacing:-.04em;
+    }
+    .hero p{
+      color:rgba(255,255,255,.86);
+      font-size:18px;
+      line-height:1.75;
+      margin:0;
+      max-width:760px;
+    }
+    .hero-card{
+      background:rgba(255,255,255,.12);
+      border:1px solid rgba(255,255,255,.18);
+      border-radius:28px;
+      padding:22px;
+      box-shadow:0 28px 70px rgba(0,0,0,.20);
+      backdrop-filter: blur(18px);
+    }
+    .hero-card h3{margin:0 0 12px;font-size:20px}
+    .hero-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+    }
+    .mini{
+      background:rgba(255,255,255,.13);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:18px;
+      padding:14px;
+    }
+    .mini b{display:block;font-size:24px}
+    .mini span{font-size:13px;color:rgba(255,255,255,.78)}
+    main{
+      max-width:1180px;
+      margin:-18px auto 60px;
+      padding:0 18px;
+      position:relative;
+      z-index:2;
+    }
+    .nav{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      background:rgba(255,255,255,.88);
+      border:1px solid var(--line);
+      border-radius:22px;
+      padding:10px;
+      box-shadow:var(--shadow);
+      backdrop-filter: blur(16px);
+      margin-bottom:18px;
+      position:sticky;
+      top:12px;
+      z-index:10;
+    }
+    .tab{
+      border:0;
+      background:transparent;
+      color:var(--muted);
+      font-weight:800;
+      padding:12px 15px;
+      border-radius:16px;
+      cursor:pointer;
+      transition:.2s;
+    }
+    .tab.active{
+      background:var(--primary);
+      color:white;
+      box-shadow:0 10px 24px rgba(37,99,235,.28);
+    }
+    section.panel{display:none}
+    section.panel.active{display:block}
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(12,1fr);
+      gap:18px;
+    }
+    .card{
+      background:rgba(255,255,255,.95);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:22px;
+    }
+    .span-4{grid-column:span 4}
+    .span-5{grid-column:span 5}
+    .span-6{grid-column:span 6}
+    .span-7{grid-column:span 7}
+    .span-8{grid-column:span 8}
+    .span-12{grid-column:span 12}
+    .card h2,.card h3{margin:0 0 10px}
+    .muted{color:var(--muted);line-height:1.65}
+    .form-grid{
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:14px;
+    }
+    label{
+      display:block;
+      font-size:13px;
+      color:#334155;
+      font-weight:800;
+      margin-bottom:7px;
+    }
+    input,select,textarea{
+      width:100%;
+      padding:12px 13px;
+      border-radius:14px;
+      border:1px solid #cbd5e1;
+      background:white;
+      font-size:15px;
+      outline:none;
+      transition:.2s;
+    }
+    input:focus,select:focus,textarea:focus{
+      border-color:var(--primary);
+      box-shadow:0 0 0 4px rgba(37,99,235,.12);
+    }
+    textarea{min-height:98px;resize:vertical}
+    .full{grid-column:1/-1}
+    .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    button.primary,button.secondary,button.danger,button.green{
+      border:0;
+      border-radius:15px;
+      padding:12px 16px;
+      font-weight:900;
+      cursor:pointer;
+      transition:.18s;
+      font-size:15px;
+    }
+    button.primary{background:var(--primary);color:white}
+    button.primary:hover{background:var(--primary2);transform:translateY(-1px)}
+    button.secondary{background:#e2e8f0;color:#0f172a}
+    button.green{background:#16a34a;color:white}
+    button.danger{background:#fee2e2;color:#991b1b}
+    .risk-box{
+      border-radius:24px;
+      padding:24px;
+      text-align:center;
+      background:linear-gradient(180deg,#ffffff,#f8fafc);
+      border:1px solid var(--line);
+    }
+    .score{
+      font-size:60px;
+      line-height:1;
+      margin:14px 0 8px;
+      font-weight:950;
+      letter-spacing:-.04em;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:7px;
+      padding:8px 12px;
+      border-radius:999px;
+      font-weight:900;
+      font-size:13px;
+    }
+    .low{background:#dcfce7;color:#166534}
+    .medium{background:#fef3c7;color:#92400e}
+    .high{background:#fee2e2;color:#991b1b}
+    .bar-wrap{height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:14px 0}
+    .bar{height:100%;width:0%;background:var(--primary);border-radius:999px;transition:.45s}
+    .factor{
+      display:grid;
+      grid-template-columns:150px 1fr 45px;
+      gap:10px;
+      align-items:center;
+      margin:10px 0;
+    }
+    .smallbar{height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+    .smallbar span{display:block;height:100%;width:0%;background:#64748b;border-radius:999px}
+    .kpi{
+      background:linear-gradient(180deg,#fff,#f8fafc);
+      border:1px solid var(--line);
+      border-radius:20px;
+      padding:18px;
+    }
+    .kpi b{font-size:34px;letter-spacing:-.04em}
+    .kpi span{display:block;color:var(--muted);font-weight:700;margin-top:5px}
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      overflow:hidden;
+      border-radius:18px;
+      border:1px solid var(--line);
+      background:white;
+    }
+    th,td{
+      padding:12px;
+      border-bottom:1px solid var(--line);
+      text-align:left;
+      vertical-align:top;
+      font-size:14px;
+    }
+    th{background:#f8fafc;color:#334155;font-size:13px}
+    tr:last-child td{border-bottom:0}
+    .table-scroll{overflow:auto}
+    .dropzone{
+      border:2px dashed #93c5fd;
+      background:#eff6ff;
+      border-radius:24px;
+      padding:26px;
+      text-align:center;
+    }
+    .dropzone h3{margin:0 0 8px}
+    .note{
+      border-left:5px solid var(--primary);
+      background:#eff6ff;
+      padding:15px;
+      border-radius:16px;
+      color:#1e3a8a;
+      line-height:1.65;
+    }
+    .timeline{
+      display:grid;
+      gap:12px;
+    }
+    .step{
+      display:grid;
+      grid-template-columns:44px 1fr;
+      gap:12px;
+      align-items:start;
+    }
+    .num{
+      width:44px;height:44px;border-radius:15px;
+      display:grid;place-items:center;
+      background:var(--soft);
+      color:var(--primary);
+      font-weight:950;
+    }
+    .step h4{margin:0 0 4px}
+    .step p{margin:0;color:var(--muted);line-height:1.6}
+    .chart{
+      height:220px;
+      display:flex;
+      gap:12px;
+      align-items:end;
+      padding:16px;
+      border:1px solid var(--line);
+      border-radius:20px;
+      background:#fff;
+    }
+    .col{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:8px;
+      min-width:55px;
+    }
+    .colbar{
+      width:100%;
+      border-radius:14px 14px 8px 8px;
+      background:linear-gradient(180deg,#2563eb,#93c5fd);
+      min-height:8px;
+    }
+    .col span{font-size:12px;color:var(--muted);font-weight:800;text-align:center}
+    .recommend{
+      display:grid;
+      gap:10px;
+    }
+    .rec{
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:14px;
+      background:#fff;
+    }
+    .rec b{display:block;margin-bottom:5px}
+    .footer{
+      text-align:center;
+      color:var(--muted);
+      padding:28px 10px;
+      line-height:1.65;
+    }
+    .tag{
+      display:inline-block;
+      margin:3px;
+      background:#f1f5f9;
+      color:#334155;
+      padding:7px 10px;
+      border-radius:999px;
+      font-size:13px;
+      font-weight:800;
+    }
+    .print-only{display:none}
+    @media(max-width:900px){
+      .hero{grid-template-columns:1fr}
+      .span-4,.span-5,.span-6,.span-7,.span-8,.span-12{grid-column:span 12}
+      .form-grid{grid-template-columns:1fr}
+      .factor{grid-template-columns:1fr}
+      .nav{position:static}
+    }
+    @media print{
+      header,.nav,.btns,.dropzone input,.secondary,.danger{display:none!important}
+      main{margin:0;max-width:none}
+      .panel{display:block!important;margin-bottom:18px}
+      .card{box-shadow:none;break-inside:avoid}
+      .print-only{display:block}
+      body{background:white}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hero">
+      <div>
+        <div class="badge">SEEP6 Policy Prototype · AI for Equal Education</div>
+        <h1>AI Dropout Early Warning</h1>
+        <p>
+          ระบบเตือนภัยนักเรียนเสี่ยงหลุดจากระบบการศึกษา ใช้ Machine Learning วิเคราะห์ข้อมูลการมาเรียน คะแนน พฤติกรรม ภาระครอบครัว และบันทึกครู เพื่อช่วยให้โรงเรียนเข้าไปช่วยเหลือได้เร็ว เป็นธรรม และตรงจุด
+        </p>
+      </div>
+      <div class="hero-card">
+        <h3>เป้าหมายเชิงนโยบาย</h3>
+        <div class="hero-grid">
+          <div class="mini"><b>เร็วขึ้น</b><span>พบเด็กกลุ่มเสี่ยงก่อนสาย</span></div>
+          <div class="mini"><b>แม่นยำ</b><span>ช่วยเหลือตามปัจจัยจริง</span></div>
+          <div class="mini"><b>เท่าเทียม</b><span>ลดความเหลื่อมล้ำเชิงโอกาส</span></div>
+          <div class="mini"><b>วัดผลได้</b><span>ติดตามผลลัพธ์ทุกเดือน</span></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <nav class="nav">
+      <button class="tab active" onclick="showTab('assess')">ประเมินรายบุคคล</button>
+      <button class="tab" onclick="showTab('csv')">อัปโหลด CSV</button>
+      <button class="tab" onclick="showTab('dashboard')">Dashboard</button>
+      <button class="tab" onclick="showTab('policy')">นโยบายช่วยเหลือ</button>
+      <button class="tab" onclick="showTab('report')">รายงานส่งประกวด</button>
+    </nav>
+
+    <section id="assess" class="panel active">
+      <div class="grid">
+        <div class="card span-7">
+          <h2>ฟอร์มประเมินความเสี่ยงรายบุคคล</h2>
+          <p class="muted">กรอกข้อมูลนักเรียน ระบบจะคำนวณ Risk Score และแนะนำมาตรการช่วยเหลือแบบเฉพาะราย</p>
+          <div class="form-grid">
+            <div>
+              <label>ชื่อนักเรียน</label>
+              <input id="name" value="ตัวอย่าง: ด.ช.ต้นกล้า ใฝ่เรียน" />
+            </div>
+            <div>
+              <label>ระดับชั้น</label>
+              <select id="grade">
+                <option>ม.4</option><option>ม.5</option><option>ม.6</option>
+              </select>
+            </div>
+            <div>
+              <label>อัตราการมาเรียน (%)</label>
+              <input id="attendance" type="number" min="0" max="100" value="82" />
+            </div>
+            <div>
+              <label>จำนวนวันขาดเรียนในเดือนนี้</label>
+              <input id="absences" type="number" min="0" value="5" />
+            </div>
+            <div>
+              <label>เกรดเฉลี่ยล่าสุด (0–4)</label>
+              <input id="gpa" type="number" min="0" max="4" step="0.01" value="2.05" />
+            </div>
+            <div>
+              <label>อัตราส่งงานครบ (%)</label>
+              <input id="assignment" type="number" min="0" max="100" value="58" />
+            </div>
+            <div>
+              <label>คะแนนลดลงจากครั้งก่อน (%)</label>
+              <input id="scoreDrop" type="number" min="0" max="100" value="18" />
+            </div>
+            <div>
+              <label>ระดับปัญหาพฤติกรรม/การมีส่วนร่วม</label>
+              <select id="behavior">
+                <option value="0">ไม่มีปัญหา</option>
+                <option value="1">เล็กน้อย</option>
+                <option value="2" selected>ปานกลาง</option>
+                <option value="3">สูง</option>
+              </select>
+            </div>
+            <div>
+              <label>ภาระครอบครัว</label>
+              <select id="family">
+                <option value="0">ไม่มีภาระพิเศษ</option>
+                <option value="1">ช่วยงานบ้านบางครั้ง</option>
+                <option value="2" selected>ช่วยงาน/ดูแลคนในบ้านบ่อย</option>
+                <option value="3">ต้องทำงานหารายได้</option>
+              </select>
+            </div>
+            <div>
+              <label>รายได้ครัวเรือนต่อเดือนโดยประมาณ (บาท)</label>
+              <input id="income" type="number" min="0" value="12000" />
+            </div>
+            <div>
+              <label>ระยะทางบ้านถึงโรงเรียน (กม.)</label>
+              <input id="distance" type="number" min="0" step="0.1" value="18" />
+            </div>
+            <div>
+              <label>ความพร้อมอินเทอร์เน็ต/อุปกรณ์</label>
+              <select id="internet">
+                <option value="0">พร้อมมาก</option>
+                <option value="1">พอใช้</option>
+                <option value="2" selected>ไม่เสถียร</option>
+                <option value="3">แทบไม่มี</option>
+              </select>
+            </div>
+            <div>
+              <label>การติดต่อผู้ปกครอง</label>
+              <select id="parentContact">
+                <option value="0">ติดต่อได้สม่ำเสมอ</option>
+                <option value="1">ติดต่อได้บางครั้ง</option>
+                <option value="2" selected>ติดต่อยาก</option>
+              </select>
+            </div>
+            <div class="full">
+              <label>บันทึกครู / พฤติกรรมที่สังเกตได้</label>
+              <textarea id="note">เริ่มขาดเรียนบ่อย ไม่ส่งงาน คะแนนลดลง เงียบลง และบอกว่าต้องช่วยที่บ้านหลังเลิกเรียน</textarea>
+            </div>
+          </div>
+          <div class="btns">
+            <button class="primary" onclick="assessStudent()">ประเมินด้วย AI</button>
+            <button class="secondary" onclick="loadDemo('low')">ตัวอย่างเสี่ยงต่ำ</button>
+            <button class="secondary" onclick="loadDemo('medium')">ตัวอย่างเสี่ยงปานกลาง</button>
+            <button class="secondary" onclick="loadDemo('high')">ตัวอย่างเสี่ยงสูง</button>
+            <button class="green" onclick="addCurrentToDashboard()">บันทึกเข้า Dashboard</button>
+          </div>
+        </div>
+
+        <div class="card span-5">
+          <h2>ผลการประเมิน</h2>
+          <div class="risk-box">
+            <div id="riskPill" class="pill medium">ยังไม่ประเมิน</div>
+            <div id="riskScore" class="score">--</div>
+            <div class="muted">Risk Score / 100</div>
+            <div class="bar-wrap"><div id="riskBar" class="bar"></div></div>
+            <p id="riskText" class="muted">กด “ประเมินด้วย AI” เพื่อดูผลลัพธ์</p>
+          </div>
+
+          <h3 style="margin-top:18px;">ปัจจัยสำคัญที่ AI พบ</h3>
+          <div id="factors"></div>
+
+          <h3 style="margin-top:18px;">คำแนะนำช่วยเหลือเฉพาะราย</h3>
+          <div id="recommendations" class="recommend">
+            <div class="rec"><b>ยังไม่มีคำแนะนำ</b><span class="muted">ระบบจะแสดงหลังประเมิน</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="csv" class="panel">
+      <div class="grid">
+        <div class="card span-7">
+          <h2>อัปโหลดข้อมูลนักเรียนแบบ CSV</h2>
+          <p class="muted">
+            ใช้สำหรับจำลองการประเมินทั้งห้อง/ทั้งโรงเรียน โดยไฟล์ควรมีคอลัมน์:
+            name, grade, attendance, absences, gpa, assignment, scoreDrop, behavior, family, income, distance, internet, parentContact, note
+          </p>
+          <div class="dropzone">
+            <h3>เลือกไฟล์ CSV</h3>
+            <p class="muted">หรือใช้ข้อมูลตัวอย่างเพื่อทดลอง Dashboard ได้ทันที</p>
+            <input type="file" id="csvFile" accept=".csv" onchange="handleCSV(event)" />
+            <div class="btns" style="justify-content:center">
+              <button class="primary" onclick="loadSampleDataset()">โหลดข้อมูลตัวอย่าง 30 คน</button>
+              <button class="secondary" onclick="downloadCSVTemplate()">ดาวน์โหลด Template CSV</button>
+            </div>
+          </div>
+        </div>
+        <div class="card span-5">
+          <h2>หลักคิดของ Machine Learning</h2>
+          <div class="timeline">
+            <div class="step"><div class="num">1</div><div><h4>Data Input</h4><p>รวบรวมข้อมูลที่โรงเรียนมีอยู่แล้ว เช่น การมาเรียน คะแนน ส่งงาน และบันทึกครู</p></div></div>
+            <div class="step"><div class="num">2</div><div><h4>Risk Prediction</h4><p>จำลองโมเดล Logistic Regression / Random Forest เพื่อคำนวณความเสี่ยง</p></div></div>
+            <div class="step"><div class="num">3</div><div><h4>Feature Importance</h4><p>แสดงปัจจัยที่ทำให้นักเรียนเสี่ยง เพื่อให้ครูตัดสินใจได้โปร่งใส</p></div></div>
+            <div class="step"><div class="num">4</div><div><h4>Intervention</h4><p>แนะนำวิธีช่วยเหลือ เช่น ทุนเดินทาง เรียนเสริม เยี่ยมบ้าน และให้คำปรึกษา</p></div></div>
+          </div>
+        </div>
+        <div class="card span-12">
+          <h2>ข้อมูลที่ประเมินแล้ว</h2>
+          <div class="table-scroll">
+            <table id="studentsTable">
+              <thead><tr><th>ชื่อ</th><th>ชั้น</th><th>Risk</th><th>ระดับ</th><th>ปัจจัยหลัก</th><th>มาตรการแนะนำ</th></tr></thead>
+              <tbody><tr><td colspan="6" class="muted">ยังไม่มีข้อมูล</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="dashboard" class="panel">
+      <div class="grid">
+        <div class="card span-12">
+          <h2>School Equity Dashboard</h2>
+          <p class="muted">สรุปข้อมูลเพื่อให้ครู ผู้บริหาร และหน่วยงานท้องถิ่นเห็นภาพรวมของนักเรียนกลุ่มเสี่ยง</p>
+          <div class="grid">
+            <div class="kpi span-3"><b id="kpiTotal">0</b><span>นักเรียนทั้งหมด</span></div>
+            <div class="kpi span-3"><b id="kpiHigh">0</b><span>เสี่ยงสูง</span></div>
+            <div class="kpi span-3"><b id="kpiMedium">0</b><span>เสี่ยงปานกลาง</span></div>
+            <div class="kpi span-3"><b id="kpiAvg">0</b><span>Risk เฉลี่ย</span></div>
+          </div>
+        </div>
+        <div class="card span-6">
+          <h3>จำนวนเด็กเสี่ยงตามระดับ</h3>
+          <div id="riskChart" class="chart"></div>
+        </div>
+        <div class="card span-6">
+          <h3>Top 5 ปัจจัยเสี่ยงของโรงเรียน</h3>
+          <div id="schoolFactors"></div>
+        </div>
+        <div class="card span-12">
+          <h3>รายชื่อนักเรียนที่ควรติดตามก่อน</h3>
+          <div class="table-scroll">
+            <table id="priorityTable">
+              <thead><tr><th>ลำดับ</th><th>ชื่อ</th><th>ชั้น</th><th>Risk</th><th>เหตุผล</th><th>แผนช่วยเหลือเร่งด่วน</th></tr></thead>
+              <tbody><tr><td colspan="6" class="muted">ยังไม่มีข้อมูล</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="policy" class="panel">
+      <div class="grid">
+        <div class="card span-6">
+          <h2>Policy Simulator</h2>
+          <p class="muted">จำลองการจัดสรรงบช่วยเหลือนักเรียนกลุ่มเสี่ยง เพื่อเสนอเป็นนโยบายต่อโรงเรียน/เขตพื้นที่/กระทรวง</p>
+          <div class="form-grid">
+            <div>
+              <label>งบประมาณรวมต่อภาคเรียน (บาท)</label>
+              <input id="budget" type="number" value="150000" />
+            </div>
+            <div>
+              <label>ค่าใช้จ่ายต่อเด็ก 1 คนโดยเฉลี่ย (บาท)</label>
+              <input id="costPerStudent" type="number" value="4500" />
+            </div>
+            <div>
+              <label>ประสิทธิผลคาดการณ์ของมาตรการ (%)</label>
+              <input id="effectiveness" type="number" value="35" />
+            </div>
+            <div>
+              <label>เป้าหมายลดอัตราเสี่ยงสูง (%)</label>
+              <input id="targetReduction" type="number" value="20" />
+            </div>
+          </div>
+          <div class="btns">
+            <button class="primary" onclick="simulatePolicy()">จำลองนโยบาย</button>
+          </div>
+          <div id="policyResult" class="note" style="margin-top:14px;">
+            กดจำลองนโยบายเพื่อดูผลลัพธ์
+          </div>
+        </div>
+        <div class="card span-6">
+          <h2>ชุดมาตรการช่วยเหลือ</h2>
+          <div class="recommend">
+            <div class="rec"><b>1) ทุนเดินทาง / อาหารกลางวัน</b><span class="muted">เหมาะกับเด็กที่มีรายได้ครัวเรือนต่ำ ระยะทางไกล หรือขาดเรียนจากภาระค่าใช้จ่าย</span></div>
+            <div class="rec"><b>2) เรียนเสริมเฉพาะจุด</b><span class="muted">เหมาะกับเด็กที่คะแนนลดลง เกรดต่ำ หรือส่งงานไม่ครบ</span></div>
+            <div class="rec"><b>3) ระบบครูที่ปรึกษาติดตามรายสัปดาห์</b><span class="muted">เหมาะกับเด็กที่เริ่มเงียบลง ขาดเรียนบ่อย หรือมีปัญหาพฤติกรรม</span></div>
+            <div class="rec"><b>4) เยี่ยมบ้าน / ประสานผู้ปกครอง</b><span class="muted">เหมาะกับเด็กที่ติดต่อผู้ปกครองยาก มีภาระครอบครัว หรือทำงานหลังเลิกเรียน</span></div>
+            <div class="rec"><b>5) อุปกรณ์และอินเทอร์เน็ตเพื่อการเรียน</b><span class="muted">เหมาะกับเด็กที่เข้าเรียนออนไลน์ไม่ได้ ส่งงานล่าช้า หรือไม่มีอุปกรณ์ส่วนตัว</span></div>
+          </div>
+        </div>
+        <div class="card span-12">
+          <h2>Roadmap การขยายผลเชิงนโยบาย</h2>
+          <div class="timeline">
+            <div class="step"><div class="num">Q1</div><div><h4>นำร่องระดับโรงเรียน</h4><p>ทดลองกับนักเรียน 1 ระดับชั้น เก็บข้อมูลพื้นฐานและปรับเกณฑ์ให้เหมาะกับบริบทโรงเรียน</p></div></div>
+            <div class="step"><div class="num">Q2</div><div><h4>สร้างทีมช่วยเหลือรายกรณี</h4><p>ตั้งทีมครูที่ปรึกษา งานแนะแนว ผู้ปกครอง และชุมชน เพื่อดูแลนักเรียนเสี่ยงสูง</p></div></div>
+            <div class="step"><div class="num">Q3</div><div><h4>ขยายสู่เขตพื้นที่</h4><p>นำข้อมูลภาพรวมไปจัดสรรทุน อุปกรณ์ ครูเสริม และโครงการลดการออกกลางคัน</p></div></div>
+            <div class="step"><div class="num">Q4</div><div><h4>ประเมินผลและปรับนโยบาย</h4><p>วัดอัตราขาดเรียน อัตราออกกลางคัน คะแนนเฉลี่ย และความคุ้มค่าต่องบประมาณ</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="report" class="panel">
+      <div class="grid">
+        <div class="card span-12">
+          <h2>รายงานสรุปสำหรับส่งประกวด</h2>
+          <p class="muted">ใช้ส่วนนี้เป็นข้อความตั้งต้นสำหรับใส่ใน Proposal / Infographic / Pitch Deck</p>
+          <div class="note">
+            <b>ชื่อโครงการ:</b> AI Dropout Early Warning: นโยบายระบบเตือนภัยนักเรียนเสี่ยงหลุดจากระบบการศึกษาเพื่อสร้างโอกาสทางการศึกษาอย่างเท่าเทียม
+          </div>
+        </div>
+
+        <div class="card span-6">
+          <h3>1. ปัญหาและความสำคัญ</h3>
+          <p class="muted">
+            นักเรียนบางกลุ่มไม่ได้หลุดจากระบบเพราะขาดความสามารถ แต่เพราะมีข้อจำกัดด้านเศรษฐกิจ ครอบครัว การเดินทาง การขาดอุปกรณ์ และการเรียนที่สะสมจนตามเพื่อนไม่ทัน โรงเรียนมักพบปัญหาเมื่อเด็กขาดเรียนนานหรือผลการเรียนตกมากแล้ว ทำให้การช่วยเหลือไม่ทันเวลา
+          </p>
+        </div>
+
+        <div class="card span-6">
+          <h3>2. แนวคิดนโยบาย</h3>
+          <p class="muted">
+            เสนอให้ทุกโรงเรียนมีระบบ AI Early Warning เพื่อคัดกรองนักเรียนกลุ่มเสี่ยงจากข้อมูลที่โรงเรียนมีอยู่แล้ว แล้วส่งต่อให้ครู ผู้ปกครอง และหน่วยงานที่เกี่ยวข้องช่วยเหลือแบบรายบุคคล แทนการใช้นโยบายช่วยเหลือแบบเหมารวม
+          </p>
+        </div>
+
+        <div class="card span-6">
+          <h3>3. เทคโนโลยีที่ใช้</h3>
+          <p class="muted">
+            ใช้ Logistic Regression, Random Forest หรือ XGBoost เพื่อทำนายความเสี่ยง ใช้ Feature Importance เพื่ออธิบายปัจจัยสำคัญ และใช้ NLP วิเคราะห์บันทึกครู เช่น ขาดเรียนบ่อย เงียบลง ไม่ส่งงาน หรือมีภาระครอบครัว
+          </p>
+          <div>
+            <span class="tag">Classification</span>
+            <span class="tag">Risk Scoring</span>
+            <span class="tag">Feature Importance</span>
+            <span class="tag">NLP</span>
+            <span class="tag">Dashboard</span>
+          </div>
+        </div>
+
+        <div class="card span-6">
+          <h3>4. ผลลัพธ์ที่คาดหวัง</h3>
+          <p class="muted">
+            ลดอัตราการขาดเรียน ลดการออกกลางคัน เพิ่มจำนวนเด็กที่ได้รับการช่วยเหลือทันเวลา เพิ่มความแม่นยำในการจัดสรรงบ และทำให้โรงเรียนมีข้อมูลเชิงประจักษ์สำหรับออกแบบมาตรการช่วยเหลือนักเรียนกลุ่มเปราะบาง
+          </p>
+        </div>
+
+        <div class="card span-12">
+          <h3>5. ตัวชี้วัดความสำเร็จ</h3>
+          <div class="grid">
+            <div class="kpi span-3"><b>↓</b><span>อัตราขาดเรียน</span></div>
+            <div class="kpi span-3"><b>↓</b><span>อัตราออกกลางคัน</span></div>
+            <div class="kpi span-3"><b>↑</b><span>จำนวนเคสที่ช่วยทันเวลา</span></div>
+            <div class="kpi span-3"><b>↑</b><span>ความคุ้มค่าต่องบประมาณ</span></div>
+          </div>
+          <div class="btns">
+            <button class="primary" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button>
+            <button class="secondary" onclick="copyReport()">คัดลอกข้อความรายงาน</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer">
+      Prototype นี้ใช้ข้อมูลจำลองเพื่อสาธิตแนวคิดเชิงนโยบายเท่านั้น การใช้งานจริงต้องคุ้มครองข้อมูลส่วนบุคคล ขอความยินยอมจากผู้เกี่ยวข้อง และให้ครูเป็นผู้ตัดสินใจขั้นสุดท้าย ไม่ใช้ AI เพื่อตีตรานักเรียน
+    </div>
+  </main>
+
+  <script>
+    let currentResult = null;
+    let students = [];
+
+    const weights = {
+      "ขาดเรียน/มาเรียนต่ำ": 0.21,
+      "ผลการเรียนต่ำ": 0.16,
+      "ส่งงานไม่ครบ": 0.15,
+      "คะแนนลดลง": 0.12,
+      "พฤติกรรม/การมีส่วนร่วม": 0.10,
+      "ภาระครอบครัว": 0.10,
+      "รายได้ครัวเรือนต่ำ": 0.07,
+      "ระยะทางไกล": 0.05,
+      "อินเทอร์เน็ต/อุปกรณ์ไม่พร้อม": 0.03,
+      "ติดต่อผู้ปกครองยาก": 0.01
+    };
+
+    function showTab(id){
+      document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      event.target.classList.add('active');
+      if(id==='dashboard') updateDashboard();
+    }
+
+    function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+    function sigmoid(x){ return 1/(1+Math.exp(-x)); }
+
+    function getFormData(){
+      return {
+        name: document.getElementById('name').value || 'ไม่ระบุชื่อ',
+        grade: document.getElementById('grade').value,
+        attendance: +document.getElementById('attendance').value || 0,
+        absences: +document.getElementById('absences').value || 0,
+        gpa: +document.getElementById('gpa').value || 0,
+        assignment: +document.getElementById('assignment').value || 0,
+        scoreDrop: +document.getElementById('scoreDrop').value || 0,
+        behavior: +document.getElementById('behavior').value || 0,
+        family: +document.getElementById('family').value || 0,
+        income: +document.getElementById('income').value || 0,
+        distance: +document.getElementById('distance').value || 0,
+        internet: +document.getElementById('internet').value || 0,
+        parentContact: +document.getElementById('parentContact').value || 0,
+        note: document.getElementById('note').value || ''
+      };
+    }
+
+    function nlpNoteRisk(note){
+      const text = (note || '').toLowerCase();
+      const dictionary = [
+        ['ขาดเรียน', .18], ['ไม่มาเรียน', .18], ['ไม่ส่งงาน', .16], ['คะแนนลด', .14],
+        ['เงียบ', .08], ['เครียด', .10], ['ทำงาน', .12], ['ช่วยที่บ้าน', .12],
+        ['ไม่มีเงิน', .14], ['เดินทางไกล', .10], ['ติดต่อยาก', .08], ['ทะเลาะ', .08],
+        ['หลับในห้อง', .06], ['เรียนไม่ทัน', .12], ['ไม่มีอินเทอร์เน็ต', .12]
+      ];
+      let risk = 0;
+      let hits = [];
+      dictionary.forEach(([word,val])=>{
+        if(text.includes(word)){
+          risk += val;
+          hits.push(word);
+        }
+      });
+      return {risk: clamp(risk,0,.35), hits};
+    }
+
+    function predictRisk(data){
+      const note = nlpNoteRisk(data.note);
+      const features = {
+        "ขาดเรียน/มาเรียนต่ำ": clamp(((100-data.attendance)/45)*0.65 + (data.absences/12)*0.35, 0, 1),
+        "ผลการเรียนต่ำ": clamp((3.2-data.gpa)/3.2, 0, 1),
+        "ส่งงานไม่ครบ": clamp((100-data.assignment)/100, 0, 1),
+        "คะแนนลดลง": clamp(data.scoreDrop/45, 0, 1),
+        "พฤติกรรม/การมีส่วนร่วม": clamp(data.behavior/3, 0, 1),
+        "ภาระครอบครัว": clamp(data.family/3, 0, 1),
+        "รายได้ครัวเรือนต่ำ": data.income <= 0 ? .7 : clamp((25000-data.income)/25000, 0, 1),
+        "ระยะทางไกล": clamp(data.distance/30, 0, 1),
+        "อินเทอร์เน็ต/อุปกรณ์ไม่พร้อม": clamp(data.internet/3, 0, 1),
+        "ติดต่อผู้ปกครองยาก": clamp(data.parentContact/2, 0, 1)
+      };
+
+      let linear = -1.7;
+      Object.keys(features).forEach(k => { linear += features[k] * weights[k] * 5.2; });
+      linear += note.risk * 2.8;
+
+      let score = Math.round(sigmoid(linear) * 100);
+      score = clamp(score, 2, 98);
+
+      let level = score >= 70 ? "สูง" : score >= 40 ? "ปานกลาง" : "ต่ำ";
+      let levelClass = score >= 70 ? "high" : score >= 40 ? "medium" : "low";
+
+      const contributions = Object.keys(features).map(k => ({
+        name:k,
+        value: Math.round(features[k]*100),
+        contribution: features[k] * weights[k]
+      })).sort((a,b)=>b.contribution-a.contribution);
+
+      return {score, level, levelClass, features, contributions, noteHits: note.hits};
+    }
+
+    function buildRecommendations(data, result){
+      const top = result.contributions.slice(0,4).map(x=>x.name);
+      let recs = [];
+
+      if(top.includes("ขาดเรียน/มาเรียนต่ำ") || data.absences >= 4){
+        recs.push(["ติดตามการมาเรียนภายใน 7 วัน", "ครูที่ปรึกษาติดต่อผู้ปกครอง สอบถามสาเหตุการขาดเรียน และทำข้อตกลงการมาเรียนรายสัปดาห์"]);
+      }
+      if(top.includes("ผลการเรียนต่ำ") || top.includes("คะแนนลดลง")){
+        recs.push(["แผนเรียนเสริมเฉพาะจุด", "จัดครูพี่เลี้ยง/เพื่อนช่วยเพื่อน 2 ครั้งต่อสัปดาห์ พร้อมแบบฝึกหัดเฉพาะเรื่องที่อ่อน"]);
+      }
+      if(top.includes("ส่งงานไม่ครบ")){
+        recs.push(["ระบบติดตามงานค้าง", "แบ่งงานเป็นชิ้นเล็ก กำหนดเส้นตายสั้น ๆ และแจ้งเตือนผ่านครูที่ปรึกษา"]);
+      }
+      if(top.includes("รายได้ครัวเรือนต่ำ") || top.includes("ระยะทางไกล")){
+        recs.push(["ทุนเดินทางหรืออาหารกลางวัน", "เสนอเข้ากองทุนช่วยเหลือเร่งด่วน เพื่อลดต้นทุนการมาเรียน"]);
+      }
+      if(top.includes("ภาระครอบครัว")){
+        recs.push(["เยี่ยมบ้าน/ประสานสวัสดิการ", "ทำความเข้าใจภาระครอบครัว และปรับแผนส่งงานหรือเวลาเรียนเสริมให้เหมาะสม"]);
+      }
+      if(top.includes("อินเทอร์เน็ต/อุปกรณ์ไม่พร้อม")){
+        recs.push(["สนับสนุนอุปกรณ์และอินเทอร์เน็ต", "จัดยืมอุปกรณ์/ซิมอินเทอร์เน็ต หรือเปิดห้องเรียนออนไลน์หลังเลิกเรียน"]);
+      }
+      if(data.behavior >= 2 || result.noteHits.includes('เครียด')){
+        recs.push(["ให้คำปรึกษาเชิงจิตสังคม", "ส่งต่อครูแนะแนว ประเมินความเครียด และติดตามความรู้สึกอย่างปลอดภัย"]);
+      }
+      if(recs.length === 0){
+        recs.push(["ติดตามตามปกติ", "นักเรียนยังมีความเสี่ยงต่ำ ควรส่งเสริมแรงจูงใจและชื่นชมพฤติกรรมเชิงบวก"]);
+      }
+      return recs.slice(0,5);
+    }
+
+    function assessStudent(){
+      const data = getFormData();
+      const result = predictRisk(data);
+      const recs = buildRecommendations(data,result);
+      currentResult = {...data, ...result, recs};
+
+      document.getElementById('riskPill').className = 'pill ' + result.levelClass;
+      document.getElementById('riskPill').innerText = 'ความเสี่ยง' + result.level;
+      document.getElementById('riskScore').innerText = result.score;
+      document.getElementById('riskBar').style.width = result.score + '%';
+      document.getElementById('riskBar').style.background = result.levelClass === 'high' ? '#dc2626' : result.levelClass === 'medium' ? '#d97706' : '#16a34a';
+
+      let explanation = result.level === "สูง"
+        ? "ควรติดตามภายใน 7 วัน และจัดทีมช่วยเหลือรายกรณี"
+        : result.level === "ปานกลาง"
+        ? "ควรติดตามรายสัปดาห์และเริ่มมาตรการป้องกันก่อนความเสี่ยงเพิ่มขึ้น"
+        : "ยังไม่พบความเสี่ยงสูง ควรติดตามตามระบบปกติ";
+      document.getElementById('riskText').innerText = explanation;
+
+      const factors = result.contributions.slice(0,6).map(f => `
+        <div class="factor">
+          <b>${f.name}</b>
+          <div class="smallbar"><span style="width:${f.value}%"></span></div>
+          <span>${f.value}%</span>
+        </div>
+      `).join('');
+      document.getElementById('factors').innerHTML = factors;
+
+      document.getElementById('recommendations').innerHTML = recs.map(r => `
+        <div class="rec"><b>${r[0]}</b><span class="muted">${r[1]}</span></div>
+      `).join('');
+    }
+
+    function addCurrentToDashboard(){
+      if(!currentResult) assessStudent();
+      const exists = students.findIndex(s=>s.name === currentResult.name);
+      if(exists >= 0) students[exists] = currentResult;
+      else students.push(currentResult);
+      renderStudentsTable();
+      updateDashboard();
+      alert('บันทึกข้อมูลเข้า Dashboard แล้ว');
+    }
+
+    function riskBadge(level){
+      if(level==='สูง') return '<span class="pill high">สูง</span>';
+      if(level==='ปานกลาง') return '<span class="pill medium">ปานกลาง</span>';
+      return '<span class="pill low">ต่ำ</span>';
+    }
+
+    function renderStudentsTable(){
+      const tbody = document.querySelector('#studentsTable tbody');
+      if(!students.length){
+        tbody.innerHTML = '<tr><td colspan="6" class="muted">ยังไม่มีข้อมูล</td></tr>';
+        return;
+      }
+      tbody.innerHTML = students.slice().sort((a,b)=>b.score-a.score).map(s=>{
+        const top = s.contributions.slice(0,2).map(x=>x.name).join(', ');
+        const rec = s.recs[0] ? s.recs[0][0] : '-';
+        return `<tr>
+          <td>${s.name}</td>
+          <td>${s.grade}</td>
+          <td><b>${s.score}</b></td>
+          <td>${riskBadge(s.level)}</td>
+          <td>${top}</td>
+          <td>${rec}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function updateDashboard(){
+      const total = students.length;
+      const high = students.filter(s=>s.level==='สูง').length;
+      const medium = students.filter(s=>s.level==='ปานกลาง').length;
+      const avg = total ? Math.round(students.reduce((a,b)=>a+b.score,0)/total) : 0;
+
+      document.getElementById('kpiTotal').innerText = total;
+      document.getElementById('kpiHigh').innerText = high;
+      document.getElementById('kpiMedium').innerText = medium;
+      document.getElementById('kpiAvg').innerText = avg;
+
+      renderRiskChart();
+      renderSchoolFactors();
+      renderPriorityTable();
+    }
+
+    function renderRiskChart(){
+      const counts = {
+        'เสี่ยงต่ำ': students.filter(s=>s.level==='ต่ำ').length,
+        'ปานกลาง': students.filter(s=>s.level==='ปานกลาง').length,
+        'เสี่ยงสูง': students.filter(s=>s.level==='สูง').length
+      };
+      const max = Math.max(1, ...Object.values(counts));
+      document.getElementById('riskChart').innerHTML = Object.entries(counts).map(([k,v])=>`
+        <div class="col">
+          <div class="colbar" style="height:${(v/max)*160 + 8}px"></div>
+          <b>${v}</b>
+          <span>${k}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderSchoolFactors(){
+      const all = {};
+      Object.keys(weights).forEach(k=>all[k]=0);
+      students.forEach(s=>{
+        s.contributions.forEach(c=>{ all[c.name] += c.value; });
+      });
+      const top = Object.entries(all).map(([name,val])=>({name,value: students.length ? Math.round(val/students.length) : 0}))
+        .sort((a,b)=>b.value-a.value).slice(0,5);
+
+      document.getElementById('schoolFactors').innerHTML = top.map(f=>`
+        <div class="factor">
+          <b>${f.name}</b>
+          <div class="smallbar"><span style="width:${f.value}%"></span></div>
+          <span>${f.value}%</span>
+        </div>
+      `).join('') || '<p class="muted">ยังไม่มีข้อมูล</p>';
+    }
+
+    function renderPriorityTable(){
+      const tbody = document.querySelector('#priorityTable tbody');
+      const priority = students.slice().sort((a,b)=>b.score-a.score).slice(0,10);
+      if(!priority.length){
+        tbody.innerHTML = '<tr><td colspan="6" class="muted">ยังไม่มีข้อมูล</td></tr>';
+        return;
+      }
+      tbody.innerHTML = priority.map((s,i)=>`
+        <tr>
+          <td>${i+1}</td>
+          <td>${s.name}</td>
+          <td>${s.grade}</td>
+          <td><b>${s.score}</b> ${riskBadge(s.level)}</td>
+          <td>${s.contributions.slice(0,3).map(x=>x.name).join(', ')}</td>
+          <td>${s.recs.slice(0,2).map(r=>r[0]).join(' + ')}</td>
+        </tr>
+      `).join('');
+    }
+
+    function simulatePolicy(){
+      const budget = +document.getElementById('budget').value || 0;
+      const cost = +document.getElementById('costPerStudent').value || 1;
+      const eff = (+document.getElementById('effectiveness').value || 0)/100;
+      const high = students.filter(s=>s.level==='สูง').length;
+      const capacity = Math.floor(budget/cost);
+      const helped = students.length ? Math.min(capacity, high || students.length) : capacity;
+      const reduced = Math.round(helped * eff);
+      const target = +document.getElementById('targetReduction').value || 0;
+
+      document.getElementById('policyResult').innerHTML = `
+        <b>ผลจำลองนโยบาย:</b><br>
+        ด้วยงบประมาณ ${budget.toLocaleString()} บาท สามารถช่วยเหลือนักเรียนได้ประมาณ <b>${helped}</b> คนต่อภาคเรียน
+        และคาดว่าจะลดจำนวนนักเรียนกลุ่มเสี่ยงสูงได้ประมาณ <b>${reduced}</b> คน
+        ${high ? `จากกลุ่มเสี่ยงสูงทั้งหมด <b>${high}</b> คนในข้อมูลปัจจุบัน` : ''}<br><br>
+        <b>ข้อเสนอ:</b> เริ่มจากนักเรียน Risk Score สูงสุดก่อน พร้อมติดตามผลทุก 4 สัปดาห์ หากต้องการลดกลุ่มเสี่ยงสูงให้ได้ ${target}% ควรจัดงบให้ครอบคลุมเด็กเสี่ยงสูงอย่างน้อย ${Math.ceil((high || 1)*target/100)} คน
+      `;
+    }
+
+    function loadDemo(type){
+      const demos = {
+        low: {
+          name:'ด.ญ.ปลายฟ้า ตั้งใจเรียน', grade:'ม.4', attendance:96, absences:1, gpa:3.45, assignment:94, scoreDrop:3,
+          behavior:0, family:0, income:36000, distance:4, internet:0, parentContact:0,
+          note:'เข้าเรียนสม่ำเสมอ ส่งงานครบ มีส่วนร่วมในชั้นเรียน'
+        },
+        medium: {
+          name:'ด.ช.ภูมิ พยายามดี', grade:'ม.5', attendance:88, absences:3, gpa:2.45, assignment:72, scoreDrop:12,
+          behavior:1, family:1, income:21000, distance:11, internet:1, parentContact:1,
+          note:'เริ่มส่งงานช้า คะแนนลดลงบางวิชา และขาดเรียนเป็นบางวัน'
+        },
+        high: {
+          name:'ด.ช.ต้นกล้า ใฝ่เรียน', grade:'ม.5', attendance:78, absences:7, gpa:1.85, assignment:48, scoreDrop:24,
+          behavior:2, family:3, income:9500, distance:22, internet:3, parentContact:2,
+          note:'ขาดเรียนบ่อย ไม่ส่งงาน คะแนนลดลง เงียบลง ต้องทำงานช่วยครอบครัวหลังเลิกเรียน และไม่มีอินเทอร์เน็ต'
+        }
+      };
+      const d = demos[type];
+      Object.keys(d).forEach(k=>{
+        const el = document.getElementById(k);
+        if(el) el.value = d[k];
+      });
+      assessStudent();
+    }
+
+    function loadSampleDataset(){
+      const names = ['น้ำฟ้า','ต้นกล้า','ภูมิ','มะลิ','ปุณณ์','อิงฟ้า','ก้อง','ใบข้าว','แทน','เมฆ','พลอย','ฟ้าใส','พีท','ออม','ข้าวปั้น','นัท','แป้ง','ธันวา','นาวา','แพรว','ไอซ์','โบนัส','เจน','บอส','แตงโม','วิน','ขุน','แนน','แพร','เจมส์'];
+      students = names.map((n,i)=>{
+        const riskTier = i%10 < 2 ? 'high' : i%10 < 6 ? 'medium' : 'low';
+        const d = {
+          name:'นักเรียน ' + n,
+          grade:['ม.4','ม.5','ม.6'][i%3],
+          attendance: riskTier==='high' ? rand(70,84) : riskTier==='medium' ? rand(84,92) : rand(93,100),
+          absences: riskTier==='high' ? rand(5,10) : riskTier==='medium' ? rand(2,5) : rand(0,2),
+          gpa: riskTier==='high' ? randFloat(1.2,2.2) : riskTier==='medium' ? randFloat(2.0,2.9) : randFloat(3.0,3.9),
+          assignment: riskTier==='high' ? rand(35,62) : riskTier==='medium' ? rand(62,82) : rand(84,100),
+          scoreDrop: riskTier==='high' ? rand(16,32) : riskTier==='medium' ? rand(7,18) : rand(0,8),
+          behavior: riskTier==='high' ? rand(1,3) : riskTier==='medium' ? rand(0,2) : rand(0,1),
+          family: riskTier==='high' ? rand(1,3) : riskTier==='medium' ? rand(0,2) : rand(0,1),
+          income: riskTier==='high' ? rand(7000,16000) : riskTier==='medium' ? rand(15000,28000) : rand(28000,55000),
+          distance: riskTier==='high' ? rand(12,30) : riskTier==='medium' ? rand(6,18) : rand(1,10),
+          internet: riskTier==='high' ? rand(1,3) : riskTier==='medium' ? rand(0,2) : rand(0,1),
+          parentContact: riskTier==='high' ? rand(1,2) : riskTier==='medium' ? rand(0,1) : 0,
+          note: riskTier==='high' ? 'ขาดเรียนบ่อย ไม่ส่งงาน คะแนนลดลง เงียบลง มีภาระครอบครัว' : riskTier==='medium' ? 'ส่งงานช้า คะแนนลดลงบางครั้ง ต้องติดตามเพิ่ม' : 'เข้าเรียนดี ส่งงานครบ มีส่วนร่วม'
+        };
+        const r = predictRisk(d);
+        return {...d, ...r, recs: buildRecommendations(d,r)};
+      });
+      renderStudentsTable();
+      updateDashboard();
+      alert('โหลดข้อมูลตัวอย่างแล้ว');
+    }
+
+    function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+    function randFloat(min,max){ return +(Math.random()*(max-min)+min).toFixed(2); }
+
+    function parseCSV(text){
+      const rows = text.trim().split(/\r?\n/).map(line => {
+        const cells = [];
+        let cur = '', inQuotes = false;
+        for(let i=0;i<line.length;i++){
+          const ch = line[i];
+          if(ch === '"') inQuotes = !inQuotes;
+          else if(ch === ',' && !inQuotes){ cells.push(cur.trim()); cur=''; }
+          else cur += ch;
+        }
+        cells.push(cur.trim());
+        return cells.map(x=>x.replace(/^"|"$/g,''));
+      });
+      const header = rows.shift();
+      return rows.map(row=>{
+        const obj = {};
+        header.forEach((h,i)=>obj[h]=row[i]);
+        return obj;
+      });
+    }
+
+    function handleCSV(event){
+      const file = event.target.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const rows = parseCSV(e.target.result);
+        students = rows.map(row=>{
+          const d = {
+            name: row.name || 'ไม่ระบุชื่อ',
+            grade: row.grade || 'ม.4',
+            attendance: +row.attendance || 0,
+            absences: +row.absences || 0,
+            gpa: +row.gpa || 0,
+            assignment: +row.assignment || 0,
+            scoreDrop: +row.scoreDrop || 0,
+            behavior: +row.behavior || 0,
+            family: +row.family || 0,
+            income: +row.income || 0,
+            distance: +row.distance || 0,
+            internet: +row.internet || 0,
+            parentContact: +row.parentContact || 0,
+            note: row.note || ''
+          };
+          const r = predictRisk(d);
+          return {...d, ...r, recs: buildRecommendations(d,r)};
+        });
+        renderStudentsTable();
+        updateDashboard();
+        alert('อัปโหลดและประเมินข้อมูลสำเร็จ');
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function downloadCSVTemplate(){
+      const csv = 'name,grade,attendance,absences,gpa,assignment,scoreDrop,behavior,family,income,distance,internet,parentContact,note\n' +
+        '"นักเรียนตัวอย่าง","ม.5",82,5,2.05,58,18,2,2,12000,18,2,2,"ขาดเรียนบ่อย ไม่ส่งงาน คะแนนลดลง เงียบลง"';
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'dropout_ai_template.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function copyReport(){
+      const text = `AI Dropout Early Warning: นโยบายระบบเตือนภัยนักเรียนเสี่ยงหลุดจากระบบการศึกษา
+
+ปัญหา: นักเรียนบางกลุ่มมีข้อจำกัดด้านเศรษฐกิจ ครอบครัว การเดินทาง และการเรียนสะสม ทำให้เสี่ยงขาดเรียน เรียนตก หรือออกกลางคัน โรงเรียนมักพบปัญหาเมื่อสายเกินไป
+
+นโยบาย: เสนอให้ทุกโรงเรียนใช้ระบบ AI Early Warning วิเคราะห์ข้อมูลการมาเรียน คะแนน การส่งงาน พฤติกรรม ภาระครอบครัว ระยะทาง และบันทึกครู เพื่อคัดกรองนักเรียนกลุ่มเสี่ยงและจัดมาตรการช่วยเหลือรายบุคคล
+
+เทคโนโลยี: ใช้ Classification เช่น Logistic Regression, Random Forest หรือ XGBoost เพื่อทำนายความเสี่ยง ใช้ Feature Importance เพื่ออธิบายปัจจัยเสี่ยง และใช้ NLP วิเคราะห์บันทึกครู
+
+ผลลัพธ์: ลดอัตราขาดเรียน ลดการออกกลางคัน เพิ่มจำนวนเด็กที่ได้รับการช่วยเหลือทันเวลา และเพิ่มความเป็นธรรมในการจัดสรรทรัพยากร`;
+      navigator.clipboard.writeText(text).then(()=>alert('คัดลอกข้อความรายงานแล้ว'));
+    }
+
+    // start with one assessment
+    assessStudent();
+  </script>
+</body>
+</html>
